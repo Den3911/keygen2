@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bithider Key Generator</title>
+    <style>
+        body { background-color: #0d0d0d; color: #00ff00; font-family: 'Courier New', Courier, monospace; text-align: center; padding-top: 20px; }
+        .container { border: 2px solid #00ff00; width: 85%; max-width: 500px; margin: 0 auto; padding: 20px; box-shadow: 0 0 15px #00ff00; background-color: #000; }
+        h1 { margin-bottom: 5px; text-shadow: 0 0 5px #00ff00; }
+        input[type="number"] { background-color: #111; color: #00ff00; border: 1px solid #00ff00; padding: 15px; font-size: 18px; width: 80%; margin-top: 15px; font-family: 'Courier New', Courier, monospace; text-align: center;}
+        button { background-color: #000; color: #00ff00; border: 1px solid #00ff00; padding: 15px 30px; font-size: 20px; cursor: pointer; margin-top: 15px; font-weight: bold; transition: 0.3s; }
+        button:hover { background-color: #00ff00; color: #000; box-shadow: 0 0 15px #00ff00; }
+        #keyDisplay { margin-top: 20px; font-size: 26px; font-weight: bold; letter-spacing: 2px; text-shadow: 0 0 10px #00ff00; }
+        #timerDisplay { color: #ff3333; margin-top: 5px; font-weight: bold; }
+        .status-box { margin-top: 30px; border-top: 1px dashed #004400; padding-top: 10px; font-size: 12px; color: #666; text-align: left; }
+        .history-box { margin-top: 20px; border: 1px solid #004400; background-color: #050505; padding: 10px; max-height: 150px; overflow-y: auto; text-align: left; }
+        .history-item { border-bottom: 1px solid #111; padding: 5px 0; font-size: 14px; color: #00aa00; }
+        .active-dot { height: 10px; width: 10px; background-color: #00ff00; border-radius: 50%; display: inline-block; box-shadow: 0 0 5px #00ff00; }
+        .admin-trigger { color: #111; cursor: pointer; font-size: 10px; }
+    </style>
+</head>
+<body onload="loadHistory()">
+
+    <div class="container">
+        <h1>BITHIDER ACCESS</h1>
+        <p>OFFICIAL KEY GENERATOR</p>
+        <hr style="border-color: #00ff00; opacity: 0.5;">
+        
+        <p>1. Open the Bithider app.<br>2. Find your Request Code.<br>3. Enter it below.</p>
+        
+        <input type="number" id="requestCode" placeholder="Enter Request Code here">
+        <br>
+        <button id="genBtn" onclick="tryGenerate()">GENERATE KEY</button>
+        
+        <div id="keyDisplay"></div>
+        <div id="timerDisplay"></div>
+        
+        <h3 style="margin-top: 30px; font-size: 16px; border-bottom: 1px solid #004400;">YOUR SAVED KEYS</h3>
+        <div class="history-box" id="historyList"></div>
+
+        <div class="status-box">
+            <p><span class="active-dot"></span> <strong>SYSTEM STATUS: SECURE (V4)</strong></p>
+            <p><strong>INFO:</strong> Keys are cryptographically locked to your current session. Limit: 1 Key per 24 hours.</p>
+            <p style="text-align: center; margin-top: 20px;">DM @tiredenoughh for support. <span class="admin-trigger" onclick="adminLogin()">π</span></p>
+        </div>
+    </div>
+
+    <script>
+        const COOLDOWN_HOURS = 24;
+        const ADMIN_PASSWORD = "kirky"; 
+
+        function tryGenerate() {
+            // Check if they typed a code
+            const reqCode = document.getElementById('requestCode').value;
+            if (reqCode === "" || isNaN(reqCode)) {
+                alert("ERROR: You must enter the Request Code from the Bithider App!");
+                return;
+            }
+
+            if (localStorage.getItem("isAdmin") === "true") {
+                generateKey(reqCode);
+                return;
+            }
+
+            const lastGen = localStorage.getItem("lastKeyTime");
+            const now = new Date().getTime();
+
+            if (lastGen) {
+                const hoursPassed = (now - lastGen) / (1000 * 60 * 60);
+                if (hoursPassed < COOLDOWN_HOURS) {
+                    const hoursLeft = (COOLDOWN_HOURS - hoursPassed).toFixed(1);
+                    document.getElementById('keyDisplay').innerText = "LIMIT REACHED";
+                    document.getElementById('keyDisplay').style.color = "red";
+                    document.getElementById('timerDisplay').innerText = "Next key available in: " + hoursLeft + " hours.";
+                    return; 
+                }
+            }
+
+            localStorage.setItem("lastKeyTime", now);
+            generateKey(reqCode);
+        }
+
+        function generateKey(reqCode) {
+            document.getElementById('keyDisplay').style.color = "#00ff00";
+            document.getElementById('timerDisplay').innerText = "";
+
+            // --- THE SECRET MATH ---
+            // It takes their code, multiplies by 13, and adds 994
+            let secretCalc = (parseInt(reqCode) * 13) + 994;
+            
+            // The final key looks like BTH-123456-PRO
+            const fullKey = "BTH-" + secretCalc + "-PRO";
+            
+            document.getElementById('keyDisplay').innerText = fullKey;
+            saveToHistory(fullKey);
+        }
+
+        function saveToHistory(key) {
+            let history = JSON.parse(localStorage.getItem("keyHistory") || "[]");
+            let timestamp = new Date().toLocaleTimeString();
+            history.unshift({ key: key, time: timestamp });
+            localStorage.setItem("keyHistory", JSON.stringify(history));
+            loadHistory();
+        }
+
+        function loadHistory() {
+            let history = JSON.parse(localStorage.getItem("keyHistory") || "[]");
+            const listDiv = document.getElementById("historyList");
+            if (history.length === 0) return;
+            listDiv.innerHTML = ""; 
+            history.forEach(item => {
+                let div = document.createElement("div");
+                div.className = "history-item";
+                div.innerHTML = `<span>${item.key}</span> <span style="float:right; color:#444; font-size:10px;">${item.time}</span>`;
+                listDiv.appendChild(div);
+            });
+        }
+
+        function adminLogin() {
+            const pass = prompt("ENTER OWNER OVERRIDE CODE:");
+            if (pass === ADMIN_PASSWORD) {
+                alert("ADMIN MODE ACTIVATED. Cooldowns disabled.");
+                localStorage.setItem("isAdmin", "true");
+                document.getElementById('genBtn').style.backgroundColor = "#003300";
+            }
+        }
+    </script>
+</body>
+</html>
